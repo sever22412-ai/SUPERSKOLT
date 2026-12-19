@@ -6,14 +6,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install aarch64 gcc
+      - name: Install aarch64 gcc + static libs
         run: |
           sudo apt-get update
-          sudo apt-get install -y gcc-aarch64-linux-gnu
+          sudo apt-get install -y \
+            gcc-aarch64-linux-gnu \
+            libc6-dev-arm64-cross \
+            linux-libc-dev-arm64-cross
 
       - name: Compile evinject
         run: |
-          aarch64-linux-gnu-gcc -static -O2 -pthread app/src/main/cpp/evinject.c -o app/src/main/assets/evinject
+          aarch64-linux-gnu-gcc -static -O2 -fno-stack-protector \
+            app/src/main/cpp/evinject.c \
+            -o app/src/main/assets/evinject \
+            -Wl,--whole-archive -lpthread -Wl,--no-whole-archive \
+            -pthread
           chmod +x app/src/main/assets/evinject
 
       - uses: actions/setup-java@v4
