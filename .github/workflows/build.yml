@@ -16,6 +16,7 @@ jobs:
 
       - name: Compile evinject
         run: |
+          mkdir -p app/src/main/assets
           aarch64-linux-gnu-gcc -static -O2 -fno-stack-protector \
             app/src/main/cpp/evinject.c \
             -o app/src/main/assets/evinject \
