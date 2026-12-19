@@ -3,7 +3,7 @@ package com.superskolt.app;
 import android.content.Context;
 import java.io.InputStream;
 import java.io.OutputStream;
-import moe.shizuku.api.Shizuku;
+import rikka.shizuku.Shizuku;
 
 public class SkEngine {
     private static Process proc;

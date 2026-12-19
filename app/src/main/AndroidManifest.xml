@@ -12,5 +12,13 @@
             </intent-filter>
         </activity>
         <service android:name=".OverlayService" android:exported="false"/>
+    
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:multiprocess="false"
+            android:enabled="true"
+            android:exported="true" />
+
     </application>
 </manifest>

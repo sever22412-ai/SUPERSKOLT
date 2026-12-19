@@ -12,7 +12,7 @@ import android.view.Gravity;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import moe.shizuku.api.Shizuku;
+import rikka.shizuku.Shizuku;
 
 public class MainActivity extends Activity {
     private TextView status;
