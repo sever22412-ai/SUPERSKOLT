@@ -29,13 +29,18 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
+      - name: Clear Gradle cache
+        run: |
+          rm -rf ~/.gradle/caches
+          rm -rf ~/.gradle/wrapper/dists
+
       - uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: '8.2'
           cache-read-only: false
 
       - name: Build APK
-        run: gradle assembleDebug --no-daemon
+        run: gradle assembleDebug --no-daemon --refresh-dependencies
 
       - uses: actions/upload-artifact@v4
         with:
