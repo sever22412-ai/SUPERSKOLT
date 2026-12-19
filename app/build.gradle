@@ -1,0 +1,20 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.superskolt.app'
+    compileSdk 33
+    defaultConfig {
+        applicationId "com.superskolt.app"
+        minSdk 26
+        targetSdk 33
+        versionCode 1
+        versionName "SUPERSKOLT 1.0"
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+}
+dependencies {
+    implementation 'dev.rikka.shizuku:api:13.1.5'
+    implementation 'dev.rikka.shizuku:provider:13.1.5'
+}
