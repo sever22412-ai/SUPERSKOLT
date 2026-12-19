@@ -3,6 +3,7 @@ package com.superskolt.app;
 import android.content.Context;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.lang.reflect.Method;
 import rikka.shizuku.Shizuku;
 
 public class SkEngine {
@@ -10,14 +11,27 @@ public class SkEngine {
     private static OutputStream os;
     private static volatile boolean ready = false;
 
+    private static Process newProcessReflect(String[] cmd, String[] env, String dir) throws Exception {
+        Method m = Shizuku.class.getDeclaredMethod(
+                "newProcess",
+                String[].class,
+                String[].class,
+                String.class
+        );
+        m.setAccessible(true);
+        return (Process) m.invoke(null, cmd, env, dir);
+    }
+
     public static synchronized boolean init(Context ctx) {
         if (ready && proc != null) return true;
         try {
             if (!Shizuku.pingBinder()) return false;
 
-            Process cp = Shizuku.newProcess(
+            // 1) Копируем бинарник evinject в /data/local/tmp
+            Process cp = newProcessReflect(
                 new String[]{"sh", "-c", "cat > /data/local/tmp/superskolt_ev && chmod 755 /data/local/tmp/superskolt_ev"},
-                null, null);
+                null, null
+            );
             InputStream in = ctx.getAssets().open("evinject");
             OutputStream cout = cp.getOutputStream();
             byte[] buf = new byte[8192];
@@ -28,7 +42,11 @@ public class SkEngine {
             in.close();
             cp.waitFor();
 
-            proc = Shizuku.newProcess(new String[]{"/data/local/tmp/superskolt_ev"}, null, null);
+            // 2) Запускаем бинарник
+            proc = newProcessReflect(
+                new String[]{"/data/local/tmp/superskolt_ev"},
+                null, null
+            );
             os = proc.getOutputStream();
             ready = true;
 
