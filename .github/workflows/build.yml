@@ -1,48 +1,71 @@
-name: Build SUPERSKOLT APK
-on: [push, workflow_dispatch]
+name: Build SUPERSKOLT 2
+
+on:
+  push:
+    branches: ['**']
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install aarch64 gcc + static libs
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            gcc-aarch64-linux-gnu \
-            libc6-dev-arm64-cross \
-            linux-libc-dev-arm64-cross
-
-      - name: Compile evinject
-        run: |
-          mkdir -p app/src/main/assets
-          aarch64-linux-gnu-gcc -static -O2 -fno-stack-protector \
-            app/src/main/cpp/evinject.c \
-            -o app/src/main/assets/evinject \
-            -Wl,--whole-archive -lpthread -Wl,--no-whole-archive \
-            -pthread
-          chmod +x app/src/main/assets/evinject
-
       - uses: actions/setup-java@v4
         with:
-          distribution: 'temurin'
+          distribution: temurin
           java-version: '17'
 
-      - name: Clear Gradle cache
+      - name: Build evinject (static ARM64)
         run: |
-          rm -rf ~/.gradle/caches
-          rm -rf ~/.gradle/wrapper/dists
+          sudo apt-get update
+          sudo apt-get install -y gcc-aarch64-linux-gnu libc6-dev-arm64-cross
+          mkdir -p app/src/main/assets
+          aarch64-linux-gnu-gcc -static -O2 -Wall -o app/src/main/assets/evinject native/evinject.c
+          aarch64-linux-gnu-strip app/src/main/assets/evinject
+          file app/src/main/assets/evinject || true
+          ls -l app/src/main/assets/evinject
+
+      - name: Stable debug keystore
+        run: |
+          if [ ! -f app/debug.keystore ]; then
+            keytool -genkeypair -keystore app/debug.keystore -storepass android -keypass android \
+              -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+            git config user.name "github-actions"
+            git config user.email "actions@github.com"
+            git add -f app/debug.keystore
+            git commit -m "add debug keystore"
+            git push || echo "push keystore failed"
+          fi
 
       - uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: '8.2'
-          cache-read-only: false
 
-      - name: Build APK
-        run: gradle assembleDebug --no-daemon --refresh-dependencies
+      - name: Build APK (ретраи при 429)
+        run: |
+          ok=0
+          for i in 1 2 3 4; do
+            if gradle --no-daemon --stacktrace assembleDebug; then ok=1; break; fi
+            echo "Попытка $i не удалась, жду..."
+            sleep $((i * 20))
+          done
+          [ "$ok" = 1 ]
 
       - uses: actions/upload-artifact@v4
         with:
-          name: SUPERSKOLT-APK
+          name: SUPERSKOLT2-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Publish release "latest"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk SUPERSKOLT2.apk
+          gh release delete latest --cleanup-tag -y || true
+          gh release create latest SUPERSKOLT2.apk --title "SUPERSKOLT 2 build ${{ github.run_number }}" --notes "Debug APK, build ${{ github.run_number }}"
